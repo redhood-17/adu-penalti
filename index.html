@@ -165,6 +165,8 @@ let state = 'menu';       // menu | pick | aim | runup | flight | over
 let P = [], C = [];
 let FK = { tries: [], O: null, wall: null, k0: null, D: 0, newBest: false };
 let winner = null, shot = null, msg = null, kTarget = null, drag = null, pending = null;
+let kickNum = '9';
+const randNum = () => String(2 + Math.floor(Math.random() * 98)); // nomor punggung acak 2–99
 let t0 = 0, netShake = -9999, cheerUntil = 0;
 
 function resetScene() { shot = null; msg = null; kTarget = null; drag = null; pending = null; }
@@ -215,7 +217,7 @@ function nextTurn(now) {
   if (w) { winner = w; state = 'over'; sfx.whistle(); if (w === 'p') { sfx.cheer(); cheerUntil = now + 2500; } return; }
   resetScene();
   if (P.length === C.length) state = 'aim';
-  else { state = 'runup'; t0 = now; }
+  else { state = 'runup'; t0 = now; kickNum = randNum(); }
 }
 
 function evaluate(tx, ty, K, reach) {
@@ -397,10 +399,10 @@ function drawGoal(now) {
 
 // seragam
 const KIT = {
-  home: { stripes: true, shirt: '#d0161c', stripe: '#111', shorts: '#111', num: '#fff' },          // penendang kita: merah-hitam
-  away: { stripes: false, shirt: '#f4f4f4', band: true, shorts: '#f4f4f4', num: '#c0161c' },       // lawan: putih
-  gkHome: { shirt: '#2f9e44', shorts: '#2f9e44' },                                                 // kiper kita: hijau
-  gkAway: { shirt: '#181818', shorts: '#181818' }                                                  // kiper lawan: hitam
+  home: { stripes: true, shirt: '#d0161c', stripe: '#111', shorts: '#f4f4f4', num: '#fff' },          // penendang kita: merah-hitam
+  away: { stripes: false, shirt: '#f4f4f4', band: true, shorts: '#111', num: '#c0161c' },       // lawan: putih
+  gkHome: { shirt: '#2f9e44', shorts: '#111' },                                                 // kiper kita: hijau
+  gkAway: { shirt: '#181818', shorts: '#9e9e9e' }                                                  // kiper lawan: hitam
 };
 // badan baju: belang merah-hitam atau putih dengan garis merah-hitam di dada
 function shirtBody(kit, x, y, w, h, r) {
@@ -494,7 +496,7 @@ function kickerPose(now) {
   return {
     feet: lerp3(start, end, run), stride: running ? Math.sin(now / 70) * 10 : 0,
     kickT: shot ? clamp((now - shot.start) / 250, 0, 1) : 0,
-    kit: cpu ? KIT.away : KIT.home, num: cpu ? '10' : '9'
+    kit: cpu ? KIT.away : KIT.home, num: kickNum
   };
 }
 
@@ -761,7 +763,7 @@ function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
   const p = pt(e), dx = p.x - drag.x, dy = p.y - drag.y, d = drag; drag = null;
   if (state !== 'aim') return;
-  if (dy < -30 && Math.hypot(dx, dy) > 45 && performance.now() - d.t < 1500) { pending = { dx, dy, dev: swipeDev(d, p) }; state = 'kick'; t0 = performance.now(); }
+  if (dy < -30 && Math.hypot(dx, dy) > 45 && performance.now() - d.t < 1500) { pending = { dx, dy, dev: swipeDev(d, p) }; kickNum = randNum(); state = 'kick'; t0 = performance.now(); }
 }
 cv.addEventListener('pointerup', endDrag);
 cv.addEventListener('pointercancel', () => { drag = null; });
